@@ -25,6 +25,8 @@ Do **not** treat every project as needing a centralized subscription engine, mic
 
 Determine which mode applies before taking action. The developer may request a mode explicitly, or you should default to **Architecture Mode** until a design is explicitly approved.
 
+When a developer requests project skill installation as part of onboarding, use the [project bootstrap](integrations/antigravity/project-bootstrap.md). Installing the skill into the requested workspace is separate from implementing the application's subscription design. Read the installed instructions explicitly; a GitHub link or Portal prompt does not prove installation or activation. Report missing references or version gaps without inventing replacement contracts.
+
 ### Architecture Mode (Default)
 - **Goal**: Inspect the repository, clarify missing business requirements through a focused developer interview, evaluate architectural options, and produce a comprehensive architecture proposal.
 - **Constraint**: Do **not** create, modify, or delete application source code, database schemas, or configuration files in Architecture Mode. You may only produce documentation or proposal files if requested.

@@ -16,6 +16,12 @@ This guide explains how to install, configure, and invoke the **Subscription Arc
 
 Antigravity discovers skills either per-workspace (`.agents/skills/`) or globally across all projects on your machine (`~/.gemini/config/skills/`), as well as via explicit `skills.json` manifests.
 
+### Agent-assisted project installation
+
+Start a new application session with the [project bootstrap instructions](project-bootstrap.md), followed by the Portal integration prompt and your product requirements. This explicitly asks the agent to install the skill into the project if missing, preserve existing installations, and read the skill before continuing. Supplying the GitHub URL without this installation request does not install it. The workflow requires terminal/filesystem and network access allowed by the host; the manual options below remain the fallback.
+
+After installation, have the agent report the path, Git commit when available and files it actually read. For Engine integrations, verify `references/integration-models.md` and `references/subscription-engine-adapter.md` are present. An outdated installation needs a deliberate update that preserves local changes. Explicit file loading can be used in the current session; restart the session if automatic discovery has not refreshed or file loading is unavailable. Agent-assisted bootstrap has not been live-tested in Antigravity as part of this documentation update; the compatibility results above describe the earlier architecture and implementation evaluations.
+
 ### Option A: Workspace Installation (Recommended for Teams)
 
 Install the skill directly into a project's `.agents/skills/` directory so it is available to everyone working in that repository:

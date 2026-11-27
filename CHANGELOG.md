@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## Unreleased — 2026-11-25
 
+- Added agent-assisted project installation instructions for new-developer Portal handoffs, explicit skill loading, existing-installation preservation, version checks and manual fallback. Clarified Model 3 empty-catalog onboarding and the boundary between Engine records and product projections. Bootstrap execution in Antigravity remains unverified.
 - Added independent Models 1/2/3 and an optional reviewed Engine/Portal adapter; corrected shared-service authority/provider assumptions.
 - Added Portal context trust/version handling, actor/creator/environment governance, backend gateway confirmation, explicit lifecycle and revision/deadline reconciliation contracts.
 - Extended proposal, implementation and readiness templates without changing core discovery, approval, quota reservation or migration guidance.

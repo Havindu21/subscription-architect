@@ -40,6 +40,8 @@ The optional [Engine/Portal adapter](references/subscription-engine-adapter.md) 
 
 ## Quick Start & Installation
 
+For a new developer starting from a Portal prompt, put the [project bootstrap instructions](integrations/antigravity/project-bootstrap.md) first, then the Portal integration prompt and the application's requirements. The agent can install the skill into the application project using its terminal tools and read `SKILL.md` in the same session. A GitHub URL alone does not trigger installation. If tools or permissions prevent installation, use the manual commands below. This repository supplies the bootstrap; an external Portal prompt generator must include it to offer that workflow automatically.
+
 ### 1. Google Antigravity (Verified)
 
 **Option A — Install into a Project Workspace (`.agents/skills/`):**

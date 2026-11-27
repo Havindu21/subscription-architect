@@ -14,6 +14,8 @@ Normalize API base exactly once: an API URL ends in `/api`, while an origin does
 
 ## Application, environment and actor authorization
 
+For developers arriving with only a Portal export and their application folders, use the [project bootstrap and handoff](../integrations/antigravity/project-bootstrap.md) when installation is requested. No local Engine or Portal source checkout is required. An empty catalog does not require Portal plan creation for Model 3: the product publishes plans through the external API. Portal displays those Engine records without a separate product-to-Portal write.
+
 External calls use `X-API-Key` on a trusted backend. The credential determines application and SANDBOX/PRODUCTION; body owner/customer IDs do not change those boundaries. Inactive applications and expired/revoked credentials fail. Consuming product frontends never receive the key. The developer Portal may display newly created credentials once for administrator configuration; that is not permission to embed them in a product browser.
 
 | Operation | Required scope |
