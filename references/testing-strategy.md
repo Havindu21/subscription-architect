@@ -121,3 +121,8 @@ In addition to automated tests in the repository, provide the developer with a c
 - **Webhook Tunneling (Local Dev)**: Instructions for testing live provider sandbox webhooks locally (e.g., `stripe listen --forward-to localhost:PORT/webhooks/...` or temporary webhook tunnel) using test API keys.
 - **Test Cards & Clock Simulation**: Recommend using provider test clocks (e.g., Stripe Test Clocks) or short sandbox intervals to verify multi-month renewals and failed-card dunning retries before going live.
 - **Environment Variable Verification**: Checklist of required environment variables (`PAYMENT_SECRET_KEY`, `PAYMENT_WEBHOOK_SECRET`, `APP_BASE_URL`, price IDs) needed for staging and production.
+
+
+## Conditional Model 1/2/3 verification
+
+Model 1: exercise generic developer-managed Engine plans, selected-price checkout, provider verification and idempotent backend confirmation, signed projection and reconciliation. Model 3: add actor A/B ownership attacks, creator-versus-owner provenance, immutable published terms, Portal read-only and sandbox/production separation within one application. Model 2: exercise an independent local/provider design with no Engine request or credential. Use disposable databases/local receivers and evidence from actual tests; context exports and health checks do not prove end-to-end integration. See [subscription-engine-adapter.md](./subscription-engine-adapter.md).

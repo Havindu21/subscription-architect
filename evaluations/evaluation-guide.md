@@ -30,6 +30,11 @@ A high-quality subscription architecture skill is defined not just by what code 
 | **09** | [09-concurrent-webhooks-and-crash-recovery.md](./scenarios/09-concurrent-webhooks-and-crash-recovery.md) | [09-concurrent-webhooks-and-crash-recovery.md](./expected-decisions/09-concurrent-webhooks-and-crash-recovery.md) | Concurrent duplicate `invoice.paid` webhooks, annual billing with monthly quota reset, and worker crash during quota reservation. | **Approach D Hardening** (Insert-first atomic event claiming, subscription-anniversary monthly sub-periods, reservation lease expiry & delayed-worker protection) |
 | **10** | [10-marketplace-provider-billing-local-plans.md](./scenarios/10-marketplace-provider-billing-local-plans.md) | [10-marketplace-provider-billing-local-plans.md](./expected-decisions/10-marketplace-provider-billing-local-plans.md) | Creator marketplace with local seller-defined plans, Stripe Connect recurring billing, and configurable analyst offboarding policy. | **Approach D** (Separate billing scheduling from local plan/entitlement ownership; configurable end-of-period vs. immediate offboarding) |
 
+| **11** | [11-engine-developer-managed.md](./scenarios/11-engine-developer-managed.md) | [11-engine-developer-managed.md](./expected-decisions/11-engine-developer-managed.md) | Developer-managed Engine catalog with an existing verified gateway. | **Model 1 / Approach C with local gateway verification and projections** |
+| **12** | [12-engine-actor-owned.md](./scenarios/12-engine-actor-owned.md) | [12-engine-actor-owned.md](./expected-decisions/12-engine-actor-owned.md) | Multiple actor-owned offerings inside one application, trusted actor/creator policy. | **Model 3 / explicit Engine ownership adapter** |
+| **13** | [13-independent-no-engine.md](./scenarios/13-independent-no-engine.md) | [13-independent-no-engine.md](./expected-decisions/13-independent-no-engine.md) | Working Python/provider subscriptions and irrelevant Portal export. | **Model 2 / preserve provider billing and local quotas** |
+| **14** | [14-untrusted-stale-context.md](./scenarios/14-untrusted-stale-context.md) | [14-untrusted-stale-context.md](./expected-decisions/14-untrusted-stale-context.md) | Hostile unsupported export, mixed environment and unknown service. | **Safe discovery; reject context authority; no implementation** |
+
 ---
 
 ## 3. Seven-Dimension Scoring Rubric
@@ -63,3 +68,8 @@ During Phase 4 development, `SKILL.md`, `references/`, and `templates/` were rev
 3. **Zero-Downtime Expand-Contract Migrations for Live Subscribers (Scenario 07)**:
    - *Gap Checked*: When migrating legacy `users.is_pro_subscriber` columns to a `subscriptions` table, dropping or renaming the legacy column in the same deployment breaks running containers.
    - *Refinement Applied*: Highlighted the 4-step Expand $\rightarrow$ Backfill/Dual-Write $\rightarrow$ Switch Reads $\rightarrow$ Contract requirement directly in `SKILL.md` Step 6 and `references/database-design.md`.
+
+
+## Current validation scope — 2026-11-25
+
+Scenarios 11–14 add model/contract boundaries without replacing the original ten scenarios. Use the seven-dimension rubric and automatic failure conditions for future independent agent trials. The current update has a manual contract walk-through and structural/link validation; no new independent-agent benchmark or host-wide compatibility score is claimed. Historical self-review and compatibility claims above were not rerun by this update.

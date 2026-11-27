@@ -240,3 +240,8 @@ Whenever the application backend initiates a charge, creates a subscription, or 
 Even with well-designed webhooks, network outages or misconfigured webhook endpoints can cause missed events. Include a lightweight reconciliation mechanism appropriate to the app's scale:
 - **Lazy / On-Demand Sync**: Provide a "Refresh Billing Status" action or automatically re-verify with the provider API if a user is in a `pending` or `past_due` state and visits the billing page.
 - **Scheduled Reconciliation Job**: For active production systems, run a periodic job (e.g., daily) that queries subscriptions whose `current_period_end` is in the past while still marked `active` or `trialing`, verifies their current status with the provider (or expires them in Approach A), and logs any drift corrected.
+
+
+## Optional reviewed Engine flow
+
+For Model 1/3 of the reviewed Subscription Engine, preserve provider verification in the consuming backend, durably retry backend confirmations, then process signed Engine lifecycle events into the local projection. Engine does not collect or verify gateway payments. Read [subscription-engine-adapter.md](./subscription-engine-adapter.md) for its exact contract. Other shared billing services can have different provider responsibilities.

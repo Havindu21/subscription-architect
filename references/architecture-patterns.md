@@ -14,7 +14,7 @@ Subscription systems involve several concerns that can be satisfied by **differe
 | :--- | :--- | :--- |
 | **1. Recurring Payment Scheduling & Collection** | Payment provider (Approach B/D) OR application cron/worker (Approach A/D) | This is what Approaches A, B, C, D describe. The choice here does **not** mandate who owns the other concerns. |
 | **2. Plan & Price Management** | Application database (always possible) OR payment provider catalog | A marketplace can store seller-defined plans locally even when using Approach B for recurring billing. |
-| **3. Subscription Ownership & State** | Application database (always) | The application always owns the canonical subscription record and lifecycle transitions, even in Approach B/C. |
+| **3. Subscription Ownership & State** | Application, provider or shared service, according to the selected contract | Name the canonical lifecycle authority. The application owns its domain identity/access policy and may maintain a local projection instead of a second lifecycle authority. |
 | **4. Application-Specific Entitlements** | Application (always) | Feature access decisions, seat assignments, and resource limits are always application-owned, regardless of approach. |
 | **5. Usage Quotas, Metering & Marketplace Commission** | Application (always) | These are application-side concerns in every approach. A provider's usage-based billing can supplement but not replace application-level quota enforcement. |
 
@@ -88,7 +88,7 @@ In this model, the payment provider's native subscription engine (e.g., Stripe B
 In this model, the organization already operates an internal centralized subscription microservice (or an external enterprise entitlement platform) across multiple products, and this application integrates as a client of that service.
 
 - **How It Works**:
-  - The shared service owns payment provider communication, subscription lifecycle, and invoice management.
+  - Inspect the service contract to identify which of lifecycle, payment-provider communication, invoicing and catalog it owns. Some shared billing services own all of these; the reviewed Subscription Engine owns generic lifecycle/catalog while the consuming backend verifies and confirms gateway payments. See [the optional Engine adapter](./subscription-engine-adapter.md).
   - The application authenticates with the shared service via service-to-service APIs, webhooks/event bus, or signed JWT entitlement claims.
   - **Local Projection & Outage Resilience Pattern**: Never make a synchronous blocking HTTP call to the shared billing service on every user request without a local fallback. Maintain a local `organization_entitlements` projection table (or short-TTL cache) updated via signed events from the shared service and refreshed lazily when a user's JWT `entitlements_version` claim advances, so a brief 30-second network blip in the central billing service never takes down core application reads.
   - Before recommending Approach C, you **must** inspect or verify the shared service's API contract, availability/latency guarantees, tenant isolation, failure fallback, and ownership boundaries.
@@ -108,7 +108,7 @@ In this model, responsibilities are intentionally split across layers because no
 
 - **Common Hybrid Patterns**:
   1. **Provider-Managed Billing + Application-Owned Entitlement & Usage Ledger**: The payment provider manages the recurring base subscription and invoicing, while the application owns a granular feature entitlement engine, seat assignment hierarchy, or real-time usage/credit burn ledger that reports aggregated overages back to the provider at period end.
-  2. **Provider-Managed Billing (Stripe Connect) + Application-Owned Marketplace Plans**: Sellers define plans and subscriber relationships entirely in the application database. The payment provider (via Connect destination charges or `application_fee_amount`) handles recurring billing execution and payout splits. The application does **not** sync seller plans to the provider's product catalog — it stores them locally and passes price amounts to the Connect charge API.
+  2. **Provider-Managed Billing (Stripe Connect) + Application-Owned Marketplace Plans**: Sellers define plans and subscriber relationships entirely in the application database. The payment provider (via Connect destination charges or `application_fee_amount`) handles recurring billing execution and payout splits. Keep seller plan ownership local if required, but verify the provider's current recurring-price, mandate and split-payout contracts. Do not assume local ownership eliminates provider-required catalog objects or permits arbitrary recurring charge APIs.
   3. **Application-Owned Marketplace Plans + Provider Recurring Mandate / Tokenization**: Sellers define plans in the application database, while the payment provider stores recurring payment mandates/tokens and executes merchant-initiated charges + split payouts when triggered by the application.
   4. **Shared Billing Service + Local App Entitlement Cache**: A shared enterprise billing service manages contracts and payments, publishing lifecycle events to the application, which maintains its own local domain-specific entitlement projection and resource quotas.
 - **When to Choose Approach D**:

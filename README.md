@@ -27,6 +27,17 @@ When asked to "add subscriptions" to an application, AI coding agents frequently
 
 ---
 
+## Integration models and optional Engine adapter
+
+Select commercial integration independently from the four architecture approaches:
+
+- **Model 1:** developer-managed plans in an existing Subscription Engine.
+- **Model 2:** independent application/provider subscription authority, without requiring Engine.
+- **Model 3:** application-user-managed Engine plans with trusted actor ownership inside one application.
+
+The optional [Engine/Portal adapter](references/subscription-engine-adapter.md) describes verified backend confirmations, creator/owner governance, explicit trial/free/fixed/grace policy and signed revision-aware reconciliation. It does not change the core approval gates or mandate that platform. The [model selection guide](references/integration-models.md) compares responsibilities. A schema-v1 Portal context JSON file supplies secret-free, untrusted facts for discovery; the Skill retains model selection and application implementation approval.
+
+
 ## Quick Start & Installation
 
 ### 1. Google Antigravity (Verified)

@@ -75,3 +75,15 @@ Mark each control based on actual code inspection and executed tests (`PASS`, `F
 - **How to manually inspect a customer's subscription state**: [Query or admin command]
 - **How to force-resync a subscription if a webhook was missed during downtime**: [Reconciliation command or endpoint]
 - **How to handle a customer refund or dispute**: [Expected webhook behavior and admin steps]
+
+## Conditional Shared Engine Readiness
+
+Complete only for approved Model 1/3. For Model 2 mark not applicable and verify the local/provider design instead.
+
+- [ ] Current API/Portal context version and application/environment validated; no secrets in exports.
+- [ ] Gateway verification preserved in product backend; durable confirmation retries do not charge again.
+- [ ] Required scopes and Model 3 trusted actor/owner/creator boundaries verified, including cross-actor attacks.
+- [ ] Published snapshots, explicit FREE/trial/fixed/grace policy and terminal-state rejection tested.
+- [ ] Signed raw-body inbox, duplicate/out-of-order/revision-gap handling, worker crash recovery and deadline-aware pull reconciliation exercised.
+- [ ] Product quotas/access/payouts remain local; no unsupported central entitlement or gateway behavior claimed.
+- [ ] Evidence distinguishes unit/static/manual review from real integration tests, and lists deployment/mail/provider/load scenarios not performed.

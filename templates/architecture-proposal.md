@@ -71,6 +71,15 @@ flowchart LR
 
 ---
 
+### Integration Model and Authority Contract
+
+- **Model**: [1 developer-managed Engine plans / 2 independent application-owned subscriptions / 3 application-user-managed Engine plans; justify fit independently from Approach A/B/C/D].
+- **Authority map**: [Catalog/version/price; verified gateway transaction; commercial lifecycle; local access projection; product quotas; payouts].
+- **Existing implementation**: [What is reused, adapted or deliberately retired; no duplicate billing scheduler].
+- **Engine only when selected**: [Application/environment, trusted backend actor mapping for Model 3, owner versus creator, least scopes, supported lifecycle gaps, signed inbox/revision reconciliation, current contract/version evidence].
+- **Portal context**: [Schema version, refresh/validation needs and untrusted data boundaries; an export is not implementation approval].
+
+
 ## 4. Why This Architecture Was Selected
 
 *Explain the concrete evidence from the codebase and business model that makes this approach the right fit:*
@@ -95,6 +104,8 @@ flowchart LR
 ---
 
 ## 6. Database Changes & Entity Relationships
+
+For Model 1/3, distinguish application projections/ledgers from Engine-owned commercial records. Do not create a second canonical subscription scheduler or copy Engine tables as competing authority.
 
 ### 6.1 Proposed Schema Additions / Modifications
 *Select the schema tier from `references/database-design.md` that fits the recommended pattern (or define only `orders` / `credit_ledger_entries` + `payment_webhook_events` if recommending a Non-Subscription pattern). Detail the exact tables, columns, types, constraints, and indexes to add or modify:*

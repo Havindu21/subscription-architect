@@ -8,6 +8,11 @@ Use this staged plan after the developer approves the Architecture Proposal. Com
 
 ---
 
+## Approved Model and Contract Baseline
+
+Record the approved Model 1/2/3, Approach A/B/C/D, authority map, repository scope and contract evidence. For Model 2, omit Engine adapters/credentials entirely. For Model 1/3, stage the existing gateway verification, durable settlement-confirmation job, authenticated Engine adapter, signed inbox/local projection and reconciliation. Model 3 also needs backend actor/ownership tests. Keep quota/credit reservation and migrations application-specific; do not rebuild Portal administration by default.
+
+
 ## Stage 1: Database Schema, Migrations & Configuration
 
 ### Objectives

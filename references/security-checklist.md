@@ -61,3 +61,8 @@ Subscription and payment systems are prime targets for privilege escalation, fre
 - [ ] **PCI Scope Minimization**: Raw credit card numbers (PAN) and CVVs never touch the application backend or logs; card collection uses provider-hosted pages, iframes, or client-side tokenization SDKs.
 - [ ] **PII-Safe Logging**: Webhook and payment logs redact sensitive customer PII, tokens, and secret headers while preserving `subscription_id`, `provider_event_id`, `previous_status`, `new_status`, and `actor_id` for financial auditing.
 - [ ] **Immutable Audit Trail**: All state transitions (who or what triggered the change, old status, new status, provider event ID, timestamp) are recorded in an audit log or payment history table.
+
+
+## Conditional Engine / Portal controls
+
+When Model 1/3 is selected, also verify the [Engine adapter](./subscription-engine-adapter.md): backend-only secret credentials; application/environment scopes; trusted backend actor context; immutable owner/creator provenance; no cross-actor admin bypass; Portal external read-only; untrusted context/catalog data; unique inbox and per-subscription revision/deadline reconciliation. Treat a frontend owner ID or opaque role as data, never authorization.
