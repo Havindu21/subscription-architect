@@ -90,6 +90,21 @@ Ask only the questions from this list that are not already obvious from the repo
 4. **Are there existing subscribers or external services involved?**
    - Is this a brand-new subscription launch, or do we need to migrate existing paying users/data or integrate with an existing internal billing service?
 
+5. **Feature Registry & Enforcement Classification**:
+   - Present the gatable feature inventory with actual route/service evidence. Which existing features should be Boolean capability toggles, numeric quotas/limits, resource grants, or display-only marketing highlights? Ask in small related batches and honor existing answers.
+   - For example: should PDF downloads be denied by the download endpoint when disabled, and should analytics require a separate capability? Do not assume a label creates a permission or that a feature exists from its name alone.
+
+#### Feature Registry & Enforcement Classification
+
+| Classification | Decision to confirm | Plan-builder control |
+| --- | --- | --- |
+| Enforced Boolean capability | Stable key, protected operation and disabled/missing-value behavior | Toggle, e.g. `allow_pdf_downloads` |
+| Enforced numeric quota / limit | Counted resources or metered usage, scope, bounds, unlimited eligibility and reset policy when metered | Numeric input + explicit Unlimited switch |
+| Enforced resource grant | Seller/tenant scope, all eligible seller content vs. selected IDs and future-content behavior | Scope selector + ownership-filtered resource picker |
+| Display-only marketing highlight | Copy that does not grant/revoke access; disclose this to authors and buyers | Separate **Display Highlights (marketing copy only — does not control permissions)** field |
+
+In Round 2, resolve access paths (including direct downloads/alternate APIs), quota accounting/concurrency and grant composition when multiple subscriptions exist. Identify external/manual benefits explicitly rather than claiming a backend guard enforces a human service promise. An unimplemented feature needs separate approved implementation scope before it can be offered as an enforced toggle. Every enforced key must map to an actual application guard, not just a display string or Engine metadata hint. See [registry/storage pattern](database-design.md#backend-feature-registry-and-typed-plan-entitlements).
+
 ---
 
 ### Round 2: Lifecycle, Access Control & Failure Edge Cases

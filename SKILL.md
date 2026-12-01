@@ -95,6 +95,7 @@ Before asking questions or proposing an architecture, inspect the project codeba
 - **Existing Payments & Subscriptions**: Payment SDKs, gateway configurations, webhook endpoints, existing plan/subscription tables, billing UI, or shared service clients.
 - **Audit of Existing Billing Code**: If payment or subscription code already exists, audit it for common vulnerabilities and lifecycle bugs (e.g., activating subscriptions on untrusted frontend redirects, missing webhook idempotency/locking, stripping access immediately upon `cancel_at_period_end`, or scattered boolean checks like `user.is_pro`) and surface these findings in your proposal.
 - **Legacy Structure & Live Data**: When subscription code exists, audit duplicate price/catalog representations, hardcoded plan branches, paid-plan seeders, mixed domain/billing services, API consumers and tests that encode obsolete behavior. Identify reusable, replaceable and migration-sensitive files/tables. Establish whether live paying subscribers or financial history must be preserved; ask if reliable evidence is unavailable. An empty local DB does not establish production status.
+- **Gatable Feature Inventory**: Trace actual controllers/services and resource routes (downloads, content, bookings, quizzes, analytics, creator tools and creation limits). Record candidate capabilities, all entry points, existing authorization and possible guards; distinguish implemented features from proposed ones. Use this evidence in the [feature classification interview](references/subscription-domain.md#feature-registry--enforcement-classification).
 - **Conventions & Verification**: Coding style, error handling, environment configuration, test framework, and existing test suites.
 
 *Rule*: Never assume the repository is empty. Never propose replacing working authentication, database, or payment code without first understanding its purpose and getting explicit approval.
@@ -108,6 +109,7 @@ Identify gaps that cannot be answered from the codebase. Interview the developer
   - **Pricing & Billing**: Fixed vs. dynamic pricing, billing intervals, free tiers, trials, coupons, add-ons, seats, or usage metering (and if usage quotas exist, clarify the quota reset model: calendar-month, subscription-anniversary, or rolling 30-day window).
   - **Payment Provider**: Which gateway is used or required? Does it support native recurring billing, tokenization, mandates, automatic retries, and strong webhook signatures in the target regions?
   - **Lifecycle & Edge Cases**: Upgrade/downgrade timing, proration, failed payment grace periods, cancellation behavior (immediate vs. end-of-period), refunds, expiration access rules, and (for marketplaces) seller offboarding policy (immediate cancellation, end-of-period expiry, or transition/refund).
+  - **Feature Enforcement Classification**: Present discovered app features and ask which are enforced Boolean capabilities, numeric quotas/limits (including reset policy when metered), resource grants, or explicitly display-only marketing highlights. Reuse classifications already supplied; do not infer permissions from free text.
   - **Data & Ecosystem**: Existing production subscribers to migrate, or multiple applications sharing entitlements.
 
 ### Step 3: Architecture Evaluation & Selection
@@ -128,6 +130,8 @@ When legacy subscriptions exist, explicitly offer:
 
 Separately compare the applicable [catalog storage strategies](references/database-design.md#0-catalog-authority-and-engine-projections): Engine-first + thin local entitlements (recommended for this Engine), local catalog + explicit Engine sync, or static configuration only for tiny fixed two-tier products. Also decide plan creator/owner mapping and Engine FREE vs. a local baseline when relevant.
 
+Confirm the discovered features' enforcement classification before the blueprint: Boolean capability, numeric limit, resource grant or display-only highlight. Resolve missing gate semantics using the feature inventory; do not substitute a free-text feature builder.
+
 **Wait for the developer's selection before generating the full blueprint.** Record choices already supplied rather than asking again. Option selection is not approval to implement. Unknown live-data status never justifies assuming destructive cleanup is safe.
 
 ### Step 4: Architecture Proposal
@@ -137,7 +141,7 @@ Generate a clear, structured proposal using [templates/architecture-proposal.md]
 3. Recommended architecture (Approach A, B, C, D, or Non-Subscription).
 4. Why it was selected (concrete codebase and business evidence).
 5. Alternatives considered and why each was rejected.
-6. Selected catalog authority, normalized entitlement storage, database changes and relationships (see [references/database-design.md](./references/database-design.md)).
+6. Selected catalog authority, typed entitlement storage and Feature & Entitlement Enforcement Matrix (key → type → UI control → actual backend endpoint/guard), database changes and relationships (see [references/database-design.md](./references/database-design.md)).
 7. Subscription lifecycle and state machine (see [references/subscription-lifecycle.md](./references/subscription-lifecycle.md)).
 8. Payment and webhook verification flow (see [references/payment-integration.md](./references/payment-integration.md)).
 9. API and service contract changes, including the integration model, authority boundaries, actor/environment mapping and local projections when relevant.
@@ -158,6 +162,8 @@ Once approved, implement the selected strategy in small, verifiable stages. Keep
 
 Existing domain services call a narrow interface such as `entitlementService.canAccessCourse(userId, courseId)` or an atomic quota reservation/check-and-consume operation. Do not embed Engine parsing, plan-code decisions or billing workflows inside large domain services. A quota check followed by a concurrent write needs locking/transaction or reservation semantics.
 
+For dynamic plan builders, require an application-backend-owned [feature registry and typed entitlements](references/database-design.md#backend-feature-registry-and-typed-plan-entitlements): validate keys/types and allowed configuration server-side, drive structured controls and wire every enforced key to real guards. Keep optional **Display Highlights (marketing copy only — does not control permissions)** separate; no inert `perk_1` strings masquerading as permissions. Product feature enforcement stays local for Models 1/2/3.
+
 For dynamic plans, forbid plan-code quota/feature branches and unsynced locally purchasable paid-plan seeders. Resolve normalized entitlement data through the module; replace obsolete legacy tests with approved behavioral tests. Ensure required entitlement mappings exist before offering a published plan for checkout. See [catalog/storage rules](references/database-design.md#0-catalog-authority-and-engine-projections).
 
 1. **Data layer & migrations**: Create or update models/migrations according to the approved rebuild/refactor/staged-migration decision. A rebuild is limited to the agreed subscription boundary and does not authorize production deletion. When migrating live production subscription data (e.g., moving from `users.is_pro` columns to a `subscriptions` table), use a non-destructive **Expand-Contract** rollout (add new tables $\rightarrow$ idempotent backfill & dual-write $\rightarrow$ switch application reads $\rightarrow$ drop legacy columns only in a future release after approval). Do not run destructive or production migrations without explicit permission.
@@ -170,6 +176,7 @@ Consult [references/testing-strategy.md](./references/testing-strategy.md) and w
 - Happy-path subscription creation, renewal, upgrade, downgrade, and cancellation.
 - Webhook signature verification, duplicate event replay (idempotency), out-of-order event delivery, and payment failure transitions.
 - Authorization checks (preventing cross-user/cross-tenant subscription access or manipulation, and verifying expired/canceled access cutoff).
+- **Dynamic Feature Toggle Enforcement**: For every gated feature, configure disabled/enabled plan versions through the real plan mutation path and prove denial (`403`) vs. success (`200` for a read endpoint) through the actual backend route, with unchanged code and valid domain authorization. Exercise quota/resource guards and invalid registry submissions; see [testing details](references/testing-strategy.md#dynamic-feature-toggle-enforcement).
 - Dynamic entitlement configuration without plan-code changes; isolated catalog publication and recovery; immutable version updates vs. retirement; chosen FREE/baseline policy; module boundaries and concurrent quotas. Use the [behavioral evaluation scenarios](evaluations/scenarios/legacy-engine-onboarding.md) when evaluating the skill itself.
 - Run the test suite using the project's test runner. **Never claim tests passed unless you actually executed them and observed the passing output.**
 

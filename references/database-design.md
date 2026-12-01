@@ -28,6 +28,44 @@ Choose catalog strategy before applying the generic schema tiers below. They are
 - Specify missing-entitlement behavior, ownership and version policy. Engine metadata is informational; the product enforces access. Do not assume catalog-change webhooks exist; define catalog refresh/reconciliation separately from lifecycle projections.
 - Choose Engine FREE enrollment or local default entitlements explicitly; specify fallback after paid expiry/cancellation and combinations with other subscriptions. Local default access does not create a fictional Engine subscription.
 
+### Backend Feature Registry and Typed Plan Entitlements
+
+For dynamic plan builders, maintain an application-backend-owned registry of supported product permissions. It can be code-defined or stored in an application table; plan authors configure supported capabilities, not invent executable permissions. Adding a new gated operation still requires an implemented guard and a registry definition. Changing supported values on a plan requires no plan-code branches or code deployment.
+
+Expose the allowed definitions to authorized plan authors through an application endpoint such as `GET /api/subscription/feature-catalog` (adapt the route to conventions). The backend filters definitions/configuration bounds by actor/tenant permissions. Example product response, **not an Engine API**:
+
+```json
+{
+  "catalogVersion": 1,
+  "features": [
+    {"key":"allow_pdf_downloads","type":"BOOLEAN","label":"PDF downloads","default":false},
+    {"key":"max_active_courses","type":"INT_LIMIT","label":"Active courses","default":0,"min":0,"allowUnlimited":true,"resetPolicy":"NONE"},
+    {"key":"course_access","type":"RESOURCE_GRANT","label":"Course access","default":{"scope":"NONE","resourceIds":[]},"allowedScopes":["NONE","ALL_OWNER_CONTENT","SELECTED"]}
+  ]
+}
+```
+
+Registry definitions specify stable keys, types, labels, safe defaults, validation bounds, resource kinds, scope and supported reset policies. A capability is registered as enforceable only when mapped to a real server-side guard/operation in the proposal's enforcement matrix. Defaults for missing grants must be explicit and non-escalating: typically false, zero or no resources. Do not silently treat unknown keys as allowed or unlimited.
+
+| Entitlement type | Typed storage / validation | Structured builder control | Application enforcement |
+| --- | --- | --- | --- |
+| `BOOLEAN` | Real Boolean value; reject string coercion such as `"false"` | Toggle | `EntitlementService.hasFeature(...)` at the protected operation |
+| `INT_LIMIT` | Nonnegative bounded integer plus explicit unlimited flag; validate eligibility and reset policy | Numeric input with Unlimited switch only when permitted | `checkQuota(...)` with atomic consume/reserve and defined accounting scope |
+| `RESOURCE_GRANT` | Validated scope and normalized resource IDs; resource kind and owner must match | Scope selector and authorized resource picker | `canAccessResource(...)` for actual reads/actions, including alternate entry points |
+
+`plan_entitlements` stores the immutable plan/entitlement-version binding, registered `entitlement_key`, `value_type` and exactly the value appropriate to that type. For example, enforce Boolean-only `boolean_value`; for finite limits require `limit_value >= 0` and `is_unlimited = false`, while unlimited uses `limit_value = null` and `is_unlimited = true`. Zero means no allowance, not unlimited; do not use magic values such as 9999. Resource IDs belong in normalized grant rows with local foreign keys. Use uniqueness per plan version/key, database type/CHECK constraints where supported and transactional server validation against the registry. For Model 1/3 bind local rules to the appropriate Engine version or immutable entitlement version; for Model 2 use the application's approved immutable plan binding.
+
+Store optional `display_highlights` separately from enforced rows (a display-only field or related ordered text table). A highlight never enters the authorization evaluator. Do not auto-promote legacy `perk_1` / `perk_2` strings to permissions: classify them with the developer and implement any chosen missing guards first.
+
+**Publication and validation rules**:
+- Validate every create, update, import and publish path server-side. Reject unknown enforced keys, type mismatches, duplicate keys, unsupported scopes/reset policies, invalid numeric bounds and unauthorized unlimited/resource grants, even if the UI prevents them. Accept arbitrary text only in the separate display-highlights field.
+- Require domain permissions to author the plan and configure its features. A seller cannot grant another seller's resources or enable platform-only capabilities. `ALL_OWNER_CONTENT` remains bounded to that seller/tenant; entitlement grants never bypass authentication, ownership or existing domain authorization.
+- Registry drives toggles, integer/Unlimited controls and resource pickers in every applicable Admin/Seller builder. Label marketing fields explicitly: **Display Highlights (marketing copy only — does not control permissions)**. Customer-facing presentation must also distinguish highlights from enforced allowances.
+- Do not publish/offer a plan as enforcing a registered capability until its guard and required typed mappings exist. Apply version/grandfathering policy and refresh/invalidate entitlement caches through the approved publication path; do not mutate existing subscribers' rights accidentally.
+- Protect actual endpoints/services and alternate access paths, not just UI visibility or the catalog endpoint. If downloads issue signed URLs, gate issuance and specify URL expiry/revocation behavior rather than claiming an already-issued URL is instantly revoked by a toggle.
+
+**Anti-pattern**: A free-text “Features (one per line)” box saved as `perk_1`, `perk_2` in `plan_entitlements`, with no route/guard consuming those values, is marketing copy disguised as permission control. Structured storage alone is not enforcement. Engine feature metadata remains informational; this registry, validation, resources and guards stay in the consuming application for every integration model.
+
 ---
 
 ## 1. Right-Size the Schema to the Application

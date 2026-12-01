@@ -54,6 +54,21 @@ Use deterministic clock mocking or injectable `now` timestamps—never use `slee
 
 ---
 
+### Dynamic Feature Toggle Enforcement
+
+Required for every gated capability in the Feature & Entitlement Enforcement Matrix. Run through the actual application HTTP route/controller and authorization stack, not only a mocked `hasFeature()` result or UI visibility check. Use an authenticated, domain-authorized subscriber with no unrelated grants that could mask a missing check; keep code, identity, resource and domain permissions unchanged while varying the configured plan-version entitlements through supported mutation/publication and subscription-binding paths.
+
+1. **Disabled → denied; enabled → allowed**: Configure a registered Boolean capability off on one plan version and assert the real protected read endpoint returns `403`, with no protected bytes/URL/side effect. Configure it on in an applicable approved plan version and assert `200` with the expected resource. For non-read operations use their documented success code (e.g. `201`). Do this without code changes or plan-code branches; do not bypass immutable versions by editing published rows. Check every alternate endpoint that exposes the same capability.
+2. **Backend validation despite client tampering**: Submit unknown enforced keys, `"false"` instead of Boolean false, negative/fractional/out-of-range limits, duplicate keys, unsupported grant/reset scopes and unauthorized Unlimited values through actual create/update/import/publish paths. Assert the application's validation error (`400`/`422` as appropriate) and no invalid entitlement persistence or publication. The feature-catalog route must expose only definitions the author may configure.
+3. **Numeric quota limits**: Verify zero, finite boundary, valid Unlimited and concurrent consumption/reservations on real resource-creation/use routes. Denial uses the documented quota status/reason and creates no protected resource. Metered limits reset only per their configured policy; inventory limits do not reset as usage credits. Keep existing concurrency/time-boundary coverage.
+4. **Resource grants**: Verify a selected resource succeeds and an unselected resource is denied; all-owner grants cover only approved seller/tenant content. Test cross-owner IDs, resource picker tampering and alternate direct access paths. A feature enabled on a plan never overrides domain ownership/authentication checks.
+5. **Version/cache/default behavior**: Verify omitted known grants follow the safe configured default; upgrades/downgrades and entitlement cache refresh apply at the approved effective time. A newly published entitlement version must not silently alter grandfathered subscriber rights. Account for other active subscriptions according to the approved grant-composition policy.
+6. **Marketing is inert and honest**: Add/edit a display highlight such as “PDF downloads”; access must remain unchanged until the actual typed capability is granted. Confirm the plan builder labels free text as marketing-only and the customer view does not present it as a verified permission. Migrate legacy perk strings only under the approved classification, not by auto-generating permissive keys.
+
+Record each entitlement key, tested plan/entitlement version, real endpoint/guard, request setup, expected/observed status, side-effect assertion and command/result. Mark untested/missing guards as readiness gaps, not passed from a schema/UI test. For signed downloads, verify authorization before URL issuance and the approved URL expiry/revocation policy.
+
+---
+
 ### B. Webhook Security, Idempotency & Crash-Recovery Tests
 Construct signed webhook fixtures using a test signing secret to test the actual HTTP webhook route and worker recovery loop:
 1. **Valid Signature & First Delivery**: Returns `2xx`, updates subscription state, and records `provider_event_id` as `processed` (`attempt_count = 1`) in `payment_webhook_events`.

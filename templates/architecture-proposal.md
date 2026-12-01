@@ -128,6 +128,19 @@ For the recommended Engine-first strategy, use `subscription_projections`, norma
   - `id` (PK), `provider`, `provider_event_id` (`UNIQUE (provider, provider_event_id)`), `event_type`, `payload_json`, `status` (`pending`, `processing`, `processed`, `failed_transient`, `failed_permanent`), `attempt_count`, `lease_owner`, `lease_expires_at`, `last_error`, `processed_at`, `created_at` *(or minimal single-transaction columns if using Synchronous Option A)*
 - **[Additional Tables if Required]**: *(e.g., `plans`, `subscription_payments`, `usage_records` — include only what is needed)*
 
+### Feature & Entitlement Enforcement Matrix
+
+Confirm the developer's classification from the discovered feature inventory. The consuming backend owns the registry and typed entitlement validation; Engine metadata does not implement these guards. The registry drives structured Admin/Seller plan controls. Map every entry to actual application routes/services, including alternate resource-access paths, before treating it as enforceable.
+
+| Entitlement key / discovered feature | Type | UI control | Backend enforcement endpoint / guard | Default, scope, version/reset policy | Verification |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `allow_pdf_downloads` (if present in this app) | `BOOLEAN` | Toggle | [Actual download route → `hasFeature()` guard; file:line] | [false; seller/tenant; entitlement version] | [Disabled 403 / enabled 200 on the real read route] |
+| `max_active_courses` (if applicable) | `INT_LIMIT` | Integer + authorized Unlimited switch | [Actual create route → atomic `checkQuota()` / reservation] | [0; owner; inventory or explicit metered reset] | [Boundary/concurrency/Unlimited tests] |
+| `course_access` (if applicable) | `RESOURCE_GRANT` | Scope selector + resource picker | [Actual resource routes → `canAccessResource()`] | [NONE; authorized owner; selected IDs vs all-owner policy] | [Selected/unselected/cross-owner tests] |
+| [Marketing-only claim] | Display highlight (not an entitlement key) | **Display Highlights (marketing copy only — does not control permissions)** | None; never read by authorization | [Separate `display_highlights` storage] | [Copy edits leave access unchanged] |
+
+Replace examples with discovered product features; do not invent new product functionality from a label. Specify the registry/catalog endpoint, allowed keys/types/bounds/defaults, author permissions, rejection of unknown enforced keys, typed storage constraints and migration of old perk strings. Missing guards require explicit implementation scope and block presenting that capability as enforced. Section 9 must identify the corresponding routes/interfaces; section 13 must test the matrix.
+
 ### 6.2 Integrity Constraints & Indexes
 - **Duplicate Active Subscription Prevention**: [e.g., Partial unique index on `(owner_id) WHERE status IN ('trialing', 'active', 'past_due')`, scoped to `(buyer_id, seller_id)` for marketplaces, or row-level locking strategy]
 - **Monetary Representation**: [e.g., Minor units (`amount_minor` integer) + ISO 4217 `currency`]
@@ -216,6 +229,7 @@ Specify the dedicated subscription module, its public entitlement/quota interfac
 
 ## 13. Testing Strategy
 
+- **Dynamic Feature Toggle Enforcement**: For each matrix key, configure applicable off/on entitlement versions through supported plan paths and verify real endpoint denial/success without code changes. Cover typed validation, quota/resource guards, version/cache effects and marketing copy remaining inert.
 - **Unit Tests**: Entitlement evaluation across all statuses (`trialing`, `active`, `past_due`, `canceled`, `expired`) and time boundaries (`now` vs. `current_period_end` / `grace_period_ends_at`).
 - **Integration Tests**: Webhook signature validation (valid, invalid, tampered), duplicate `provider_event_id` idempotency replay, and out-of-order event delivery.
 - **Authorization & API Tests**: Price tampering rejection, cross-user/cross-tenant IDOR prevention, and repeat trial prevention.

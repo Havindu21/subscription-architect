@@ -33,6 +33,8 @@ Mark each control based on actual code inspection and executed tests (`PASS`, `F
 | **Ordering & Concurrency** | Simultaneous duplicate deliveries, out-of-order events, expired worker lease fencing, and quota reservation leases handled safely | `[PASS/FAIL]` | `[file:line]` |
 | **Outbound Safety** | Outbound provider charge/mutation calls include deterministic idempotency keys | `[PASS/FAIL]` | `[file:line]` |
 | **Access Control** | All subscription read/write endpoints enforce strict ownership / role checks (no IDOR) | `[PASS/FAIL]` | `[file:line]` |
+| **Feature Registry & Permissions** | No Unenforced Free-Text Permissions (Typed Feature Registry Verified) | `[PASS/FAIL/N/A]` | `[registry definitions/catalog route; validation and UI evidence; no display text consumed as permission]` |
+| **Feature Enforcement** | Every enforced key maps to an actual backend guard/endpoint with Dynamic Feature Toggle Enforcement evidence | `[PASS/FAIL/N/A]` | `[per-key matrix, disabled 403 / enabled 200 test results, quota/resource cases]` |
 | **Lifecycle Accuracy** | Mid-cycle `cancel_at_period_end` preserves paid access until `current_period_end` | `[PASS/FAIL]` | `[file:line]` |
 | **Data Safety** | Downgrades and expirations restrict over-quota actions without deleting user data | `[PASS/FAIL]` | `[file:line]` |
 | **Secrets & PCI** | All API/webhook secrets in env vars; zero raw card details logged or stored | `[PASS/FAIL]` | `[file:line]` |
@@ -53,6 +55,17 @@ Mark each control based on actual code inspection and executed tests (`PASS`, `F
   - [ ] Out-of-order webhook delivery resilience.
   - [ ] Cross-user / cross-organization IDOR rejection (`403`/`404`) on checkout, upgrade, and cancel endpoints.
   - [ ] Checkout price tampering rejection.
+  - [ ] Dynamic Feature Toggle Enforcement per gated key: disabled `403`, enabled `200` on the real read endpoint (documented success code for writes), unchanged code/domain authorization, no denied side effects.
+  - [ ] Unknown keys/type/bounds/unauthorized resource or Unlimited values rejected server-side across plan mutation/publication paths; structured controls derive from the authorized registry.
+  - [ ] Quota boundaries/concurrency, selected/all-owner resource grants, immutable version/cache behavior and marketing highlights leaving permissions unchanged.
+
+### Per-Feature Enforcement Evidence
+
+| Entitlement key / type | Plan or entitlement versions (off / on) | Actual endpoint / guard | Expected / observed responses and side effects | Executed command / result |
+| :--- | :--- | :--- | :--- | :--- |
+| [Each configured capability, limit or grant] | [IDs + applicable effective policy] | [Route + code location; include alternate paths] | [Read: 403 / 200; quota/grant boundary; no protected side effect on denial] | [Evidence or explicitly untested] |
+
+A registry entry or UI toggle without the mapped guard and executed route tests is an open item, not a PASS. Use N/A only with a reason when the approved app has no applicable gated feature/dynamic builder.
 
 ### 3.2 Unverified / Live Environment Items (Requires Developer Action in Staging/Production)
 *List any items that could not be verified inside the local test environment and must be checked against the live payment provider sandbox/production account:*
