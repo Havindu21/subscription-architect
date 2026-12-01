@@ -126,3 +126,7 @@ In addition to automated tests in the repository, provide the developer with a c
 ## Conditional Model 1/2/3 verification
 
 Model 1: exercise generic developer-managed Engine plans, selected-price checkout, provider verification and idempotent backend confirmation, signed projection and reconciliation. Model 3: add actor A/B ownership attacks, creator-versus-owner provenance, immutable published terms, Portal read-only and sandbox/production separation within one application. Model 2: exercise an independent local/provider design with no Engine request or credential. Use disposable databases/local receivers and evidence from actual tests; context exports and health checks do not prove end-to-end integration. See [subscription-engine-adapter.md](./subscription-engine-adapter.md).
+
+## Legacy and dynamic catalog acceptance
+
+Use [legacy Engine onboarding scenarios](../evaluations/scenarios/legacy-engine-onboarding.md) to evaluate discovery and decisions without consumer mutation. For implementation, verify dynamic entitlement changes without business-code changes; versioned entitlements/grandfathering; paid publication/mapping readiness and recovery; Engine FREE vs. local baseline; isolated subscription module and concurrent quota reservations; immutable catalog updates vs. retirement; signed ping and all event producer variants including equal revisions and period-end cancellation. Validate Portal prompt/readme onboarding and contract examples without running real payments or shared-database reset tests.

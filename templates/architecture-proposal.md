@@ -46,6 +46,8 @@
 
 ## 3. Recommended Architecture
 
+Record the developer's options checkpoint selections: legacy rebuild/refactor/staged migration; catalog storage/authority; plan creators/owners; FREE vs. local baseline. Include the selected option, reason and decision evidence. Use plain-language names first.
+
 **Selected Approach**: **[Approach A: Application-Owned / Approach B: Payment-Provider-Managed / Approach C: Existing Shared Service / Approach D: Hybrid / Non-Subscription Pattern]**
 
 ### High-Level Architecture Overview
@@ -95,17 +97,19 @@ flowchart LR
 
 | Alternative Approach | Evaluation for This Project | Reason for Rejection |
 | :--- | :--- | :--- |
-| **Approach A: Application-Owned Implementation** | [Evaluated / Selected] | [If rejected: e.g., Rebuilding a custom recurring scheduler and retry engine is unnecessary when the chosen gateway natively handles recurring billing and proration.] |
-| **Approach B: Payment-Provider-Managed Subscriptions** | [Evaluated / Selected] | [If rejected: e.g., The payment gateway does not support native recurring subscriptions or dynamic seller-defined plans.] |
-| **Approach C: Existing Shared Subscription Service** | [Evaluated / Selected] | [If rejected: e.g., No shared subscription service exists in the organization, and introducing a standalone billing microservice for a single application adds unnecessary network and operational complexity.] |
-| **Approach D: Hybrid Implementation** | [Evaluated / Selected] | [If rejected: e.g., The pricing and entitlement rules do not require splitting billing and local metered ledgers.] |
-| **Non-Subscription Model (One-Time / Credits)** | [Evaluated / Selected] | [If rejected: e.g., The business model requires recurring monthly/annual access renewals rather than permanent one-time unlocks.] |
+| [Plain-language option presented] | [How it works, pros/cons and best fit] | [Developer's choice and evidence] |
+
+Use the actual 2–3 viable options from the checkpoint for each material decision. For an explicitly requested Engine integration, compare plan management, catalog/projection storage and legacy strategy rather than forcing all generic approaches.
 
 ---
 
 ## 6. Database Changes & Entity Relationships
 
 For Model 1/3, distinguish application projections/ledgers from Engine-owned commercial records. Do not create a second canonical subscription scheduler or copy Engine tables as competing authority.
+
+### Engine Catalog / Thin Projection Alternative
+
+For the recommended Engine-first strategy, use `subscription_projections`, normalized/versioned `plan_entitlements`, resource mappings and usage ledgers, plus inbox/customer mappings and durable settlement/publication work as required. Specify application/environment scoping, plan/version/price identities, access deadlines, revision/reconciliation and entitlement grandfathering. Do not automatically apply the independent subscription schema below. If a local catalog is selected, define field authority, sync state and publication recovery without duplicate legacy price representations.
 
 ### 6.1 Proposed Schema Additions / Modifications
 *Select the schema tier from `references/database-design.md` that fits the recommended pattern (or define only `orders` / `credit_ledger_entries` + `payment_webhook_events` if recommending a Non-Subscription pattern). Detail the exact tables, columns, types, constraints, and indexes to add or modify:*
@@ -169,6 +173,8 @@ For Model 1/3, distinguish application projections/ledgers from Engine-owned com
 
 ## 9. API & Service Contract Changes
 
+Specify the dedicated subscription module, its public entitlement/quota interfaces, and dependency direction. Domain services must not parse Engine responses or branch on plan codes. Quota checks and resource creation must use atomic consumption/locking or reservations.
+
 | Endpoint / Method | Auth & Permission Required | Purpose | Request / Response Summary |
 | :--- | :--- | :--- | :--- |
 | `GET /api/subscriptions/current` | Authenticated User / Org Member | Fetch current subscription status, plan limits, and renewal date. | Returns `{ status, plan, currentPeriodEnd, cancelAtPeriodEnd }` |
@@ -191,7 +197,7 @@ For Model 1/3, distinguish application projections/ledgers from Engine-owned com
 ## 11. Failure Handling, Edge Cases & Recovery
 
 - **Duplicate Webhook Delivery**: Safely ignored via `payment_webhook_events` unique constraint; returns `200 OK`.
-- **Delayed or Out-of-Order Webhooks**: Handled via timestamp/state comparison and server-to-server status verification on the return page.
+- **Delayed or Out-of-Order Webhooks**: Use the selected service contract: Engine subscription-scoped revisions, per-event deduplication/effects and authoritative reconciliation. Event timestamps are not total ordering; equal revisions can carry distinct events.
 - **Failed Renewal Payments**: Transitions to `past_due`, notifies the customer, and maintains access until `grace_period_ends_at`.
 - **Missed Webhooks / Drift Recovery**: [e.g., On-demand status sync endpoint / daily reconciliation check for active subscriptions with `current_period_end < now`].
 - **Outbound Network Failures**: Deterministic idempotency keys passed on all outbound payment API calls to prevent double charges.
@@ -200,6 +206,9 @@ For Model 1/3, distinguish application projections/ledgers from Engine-owned com
 
 ## 12. Migration & Backward-Compatibility Strategy
 
+- **Selected Legacy Strategy**: [Rebuild / incremental refactor / v2 alongside v1; include live subscriber/financial-history evidence.]
+- **Retained/Removed Inventory**: [Exact subscription tables, columns, services, seeders, API contracts and tests; preserve unrelated auth, domain entities and gateway verification.]
+- **Cutover & Rollback**: [Parity checks, single charging/lifecycle writer, backfill idempotency, switch and rollback criteria; destructive execution requires authorization.]
 - **Existing Users / Data Impact**: [e.g., No destructive changes to existing tables; existing users default to Free tier / backfilled via non-destructive migration script.]
 - **Rollout Plan**: [e.g., Expand-Contract schema migration $\rightarrow$ deploy webhook handler $\rightarrow$ enable checkout UI.]
 

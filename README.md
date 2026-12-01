@@ -16,14 +16,14 @@ When asked to "add subscriptions" to an application, AI coding agents frequently
 **Subscription Architect** enforces a disciplined, architecture-first engineering workflow:
 1. **Inspect the Repository First**: Understand the existing language, framework, database, authentication model, payment integrations, and conventions—and audit any existing billing code for security or lifecycle bugs—before proposing anything.
 2. **Adaptive Developer Interview**: Ask 3–5 targeted, progressive questions at a time only about business rules that cannot be inferred from the codebase.
-3. **Compare Architectural Approaches**: Evaluate four core patterns—and whether subscriptions are even needed—based on evidence:
+3. **Compare Viable Options**: Present plain-language trade-offs and wait for the developer's selection before the blueprint. Use the company Engine fast-path when explicitly requested; otherwise evaluate these core patterns and whether subscriptions are needed:
    - **Approach A — Application-Owned Implementation**: Subscription tables, billing cycle dates, and lifecycle state machine live inside the application's existing backend and database, using the existing payment gateway.
    - **Approach B — Payment-Provider-Managed Subscriptions**: Native recurring billing, retries, and proration handled by the payment provider (e.g., Stripe Billing, Paddle) paired with application-owned authorization and entitlements.
    - **Approach C — Existing Shared Subscription Service**: Integration with an existing internal or external shared subscription service across a multi-app ecosystem.
    - **Approach D — Hybrid Implementation**: Combines provider-managed billing, local domain/quota ledgers, marketplace splits, or shared services where justified.
    - **Non-Subscription Alternatives**: Recommends one-time purchase entitlements or prepaid credit ledgers when recurring billing is unnecessary.
 4. **Propose & Wait for Approval**: Present a comprehensive 15-section architecture proposal covering schema design, state lifecycle, payment verification, failure handling, and migration strategy—then wait for explicit developer approval.
-5. **Implement Incrementally & Securely**: Build in verifiable stages with server-side payment verification, raw-body webhook signature validation, idempotency, transactional row locking, and automated tests.
+5. **Implement in Verified Stages**: Build in verifiable stages with server-side payment verification, raw-body webhook signature validation, idempotency, transactional row locking, and automated tests.
 
 ---
 
@@ -40,7 +40,7 @@ The optional [Engine/Portal adapter](references/subscription-engine-adapter.md) 
 
 ## Quick Start & Installation
 
-For a new developer starting from a Portal prompt, put the [project bootstrap instructions](integrations/antigravity/project-bootstrap.md) first, then the Portal integration prompt and the application's requirements. The agent can install the skill into the application project using its terminal tools and read `SKILL.md` in the same session. A GitHub URL alone does not trigger installation. If tools or permissions prevent installation, use the manual commands below. This repository supplies the bootstrap; an external Portal prompt generator must include it to offer that workflow automatically.
+For a new developer, paste the current Portal prompt plus application requirements. For older prompts, prepend the [project bootstrap instructions](integrations/antigravity/project-bootstrap.md). The agent can install the skill into the application project using its terminal tools and read `SKILL.md` in the same session. A GitHub URL alone does not trigger installation. If tools or permissions prevent installation, use the manual commands below. The company Portal prompt generator includes this bootstrap before its integration context. The copied prompt is a concise handoff containing bootstrap, versioned Portal facts and optional stack preferences; architecture procedures and detailed Engine contracts stay in the installed skill and adapter. The optional integration guide supplies a dated contract/setup snapshot rather than another workflow. Paste the complete prompt with product requirements to install (if absent), explicitly read the skill and start discovery in one session when tools/permissions allow. Later prompts reuse the installation; select the skill or request its SKILL.md explicitly on a fresh chat if the host does not discover it. Publish updated skill commits and update the running Portal before retesting remote installation.
 
 ### 1. Google Antigravity (Verified)
 
@@ -70,7 +70,7 @@ You can invoke **Subscription Architect** in two explicit modes:
 
 - **Architecture Mode (Default)**:
   > *"Use `subscription-architect` in Architecture Mode to inspect this repository and design a subscription architecture for our Pro and Team tiers."*
-  - Inspects your repository, conducts a focused developer interview, compares Approaches A, B, C, D, and produces a detailed architecture proposal ([templates/architecture-proposal.md](./templates/architecture-proposal.md)). **No application code is modified.**
+  - Inspects your repository, conducts a focused developer interview, presents viable plain-language options, waits for selection and produces a detailed architecture proposal ([templates/architecture-proposal.md](./templates/architecture-proposal.md)). **No application code is modified.**
 
 - **Implementation Mode**:
   > *"I approve the architecture proposal. Switch to Implementation Mode and implement the subscription system incrementally."*

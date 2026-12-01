@@ -4,6 +4,32 @@ Use this reference during **Step 4 (Architecture Proposal)** and **Step 6 (Imple
 
 ---
 
+## 0. Catalog Authority and Engine Projections
+
+Choose catalog strategy before applying the generic schema tiers below. They are examples for application/provider-owned subscriptions, not a requirement to mirror Engine tables.
+
+| Strategy | When valid | Authority and trade-offs |
+| --- | --- | --- |
+| **Engine-first + thin local entitlement storage (recommended for this Engine)** | Engine owns commercial catalog/version/price/lifecycle; product enforces business rules. | No competing local commercial catalog. Store subscription projections, normalized entitlement/resource mappings and usage locally. Catalog display may read/cache Engine APIs. |
+| **Local DB catalog + Engine synchronization** | Local authoring or fast local catalog queries justify it. | One clean schema with explicit authority per field, version/price rows, sync state and durable retries/reconciliation. A mirror is not another canonical catalog. Avoid legacy price columns plus competing `prices_json` blobs. |
+| **Static plan configuration** | Tiny fixed two-tier apps with no runtime plan changes. | Version-controlled data and generic evaluation; no dynamic plan builder. With Engine, paid IDs must still refer to published Engine records. Not valid for dynamic seller/admin plans. |
+
+### Thin Engine integration schema
+
+- `subscription_projections`: application/environment, Engine subscription/plan/version/price IDs, local subscriber identity, seller/resource scope if needed, status, period/trial/grace/cancellation deadlines, last applied revision and last reconciliation time. Scope identity uniqueness and access indexes correctly.
+- `plan_entitlements`: Engine plan ID, entitlement key, typed limit/value and reset policy. Include Engine version ID or an immutable entitlement version when grandfathering is required; edits to a plan-ID-only mapping must not silently change existing subscribers' rights.
+- Normalize course/bundle content grants into related resource mappings with local foreign keys and creator authorization; do not hardcode course lists in business services.
+- Add inbox, external-customer mappings, usage/reservation ledgers and durable settlement/publication jobs as needed. Thin projection does not remove reliability records.
+
+**Dynamic catalog invariants**:
+- Forbid plan-code quota/feature branches (`if planCode == PRO`, switches or equivalent embedded maps). Read entitlement data through the entitlement service. Replace obsolete paid-plan seeders/tests instead of retaining their hardcoded behavior.
+- Never seed a locally purchasable paid plan without published Engine plan/version/price mappings. Isolated test fixtures are not production catalog initialization.
+- Local authoring requires pending/failed/published sync states and durable retry/reconciliation. Block checkout until Engine publication and required local entitlement mappings are ready. Do not assume an atomic transaction across app and Engine.
+- Specify missing-entitlement behavior, ownership and version policy. Engine metadata is informational; the product enforces access. Do not assume catalog-change webhooks exist; define catalog refresh/reconciliation separately from lifecycle projections.
+- Choose Engine FREE enrollment or local default entitlements explicitly; specify fallback after paid expiry/cancellation and combinations with other subscriptions. Local default access does not create a fictional Engine subscription.
+
+---
+
 ## 1. Right-Size the Schema to the Application
 
 Do **not** create 12 billing tables for an application that only needs two fixed plans. Select the schema tier that matches the application's actual requirements:
@@ -154,7 +180,9 @@ When plans include metered usage quotas (e.g., 50 downloads/month on an annual p
 
 ## 4. Safe Migration Strategy for Existing Production Data
 
-When modifying an application that already has users or legacy billing data:
+First record the selected strategy: clean subscription rebuild, incremental refactor, or v2 alongside v1. Do not infer production data is disposable from an empty local database. A confirmed pre-production rebuild can remove only the agreed subscription inventory, preserving auth, domain entities and verified gateway integration. Destructive database execution requires its own authorization.
+
+For live subscribers or financially significant history, use the following staged strategy. Keep exactly one charging/lifecycle authority per subscription; any dual-write mirrors state, not duplicate charge scheduling. Define rollback and entitlement-parity checks before switching reads:
 1. **Expand-Contract Pattern**:
    - **Phase 1 (Expand)**: Add new tables/columns as nullable or with safe defaults. Do not rename or drop existing columns read by running application instances.
    - **Phase 2 (Backfill & Dual-Write)**: Backfill existing user tiers/legacy payment records into the new `subscriptions` structure idempotently. Update webhook handlers and mutation paths to **dual-write** to both the new `subscriptions` table and legacy columns during the rollout window. Verify row counts and entitlement parity.

@@ -24,5 +24,9 @@ If your coding agent loads `AGENTS.md` from the root of your repository, add a s
 
 Whenever asked to design, add, refactor, audit, or test subscriptions, recurring billing, plan tiers, or payment webhooks:
 1. Read and follow `.agents/skills/subscription-architect/SKILL.md` before making architectural decisions or modifying code.
-2. Start in **Architecture Mode** (inspect repository -> interview developer -> compare Approaches A/B/C/D -> present proposal using `templates/architecture-proposal.md`) and wait for explicit developer approval before entering **Implementation Mode**.
+2. Start in **Architecture Mode** (inspect repository -> interview developer -> present plain-language options and wait for selection -> present proposal using `templates/architecture-proposal.md`) and wait for explicit developer approval before entering **Implementation Mode**.
 ```
+
+## Starting with a Portal prompt
+
+Paste the current Portal prompt plus application requirements in one message. Its bootstrap installs into the project only if absent and explicitly reads the instructions before continuing discovery. On later chats, select `$subscription-architect` when available or ask the agent to read `.agents/skills/subscription-architect/SKILL.md`. Native discovery can vary by client; a URL or clone alone is not proof the instructions were loaded. Existing copies are preserved and version gaps are reported rather than silently overwritten.

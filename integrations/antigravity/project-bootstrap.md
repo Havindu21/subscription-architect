@@ -1,6 +1,6 @@
 # Project skill bootstrap for a new developer
 
-Portal prompt generators and developers can place the following block **before** the integration prompt, followed by the application's requirements. A repository URL alone does not install or activate a skill. This block asks the coding agent to perform installation using its terminal and file tools; it is not an Antigravity plugin or automatic installer.
+Portal prompt generators should provide a concise installation/read handoff plus versioned application/catalog facts, followed by the application's requirements. Keep discovery, options, proposal, implementation and testing procedures in the skill rather than copying them into the prompt. The fuller manual bootstrap below covers installation and recovery only. A repository URL alone does not install or activate a skill. This block asks the coding agent to perform installation using its terminal and file tools; it is not an Antigravity plugin or automatic installer.
 
 ## Instructions to include at the start of the handoff
 
@@ -24,8 +24,8 @@ Project destination: .agents/skills/subscription-architect
    installation alone means the host has loaded the instructions. Follow its
    referenced discovery and architecture workflow before implementing anything.
 5. For an Engine integration also read references/integration-models.md and
-   references/subscription-engine-adapter.md. Confirm that Model 3 guidance
-   exists when application users will create plans. If these are missing,
+   references/subscription-engine-adapter.md. Confirm that Model 3 guidance, the Options & Trade-Offs checkpoint,
+   legacy strategy choices and catalog storage rules exist. If these are missing,
    report the version gap; do not substitute invented Engine behavior.
 6. Report the actual skill path and Git commit when available, the files read,
    and any installation or version problem. Never claim installation succeeded
@@ -34,8 +34,8 @@ Project destination: .agents/skills/subscription-architect
    prevents installation, explain the concrete blocker and give the developer
    the same project installation commands as the manual fallback. If terminal
    installation is unavailable, they may copy the repository contents into that
-   destination instead. Verify the files after installation. If the host cannot
-   load them in the current session, ask for a session restart and verification.
+   destination instead. Verify the files after installation. Explicit reading supports the current session; do not claim native registration
+   unless verified. If the host needs a restart for discovery, explain that.
 
 After loading the skill, inspect the application and use the supplied Portal
 facts and my business requirements to propose the integration. Installation
@@ -45,7 +45,7 @@ Engine, Portal and the skill source repository are external dependencies.
 
 ## Developer handoff
 
-Use the bootstrap once, then supply the Portal's integration prompt and append the product requirements. Save its integration guide as project reference and attach the context JSON when available. Keep real API keys and webhook secrets out of prompts; configure them in the product backend's environment.
+The Portal integration prompt includes the bootstrap. Paste that prompt together with product requirements in one message: the agent should install if absent, explicitly read the skill and begin discovery in the same session when its tools/permissions allow. No separate install prompt is required. For older prompts, prepend the bootstrap above. Save its integration guide as project reference and attach the context JSON when available. Keep real API keys and webhook secrets out of prompts; configure them in the product backend's environment.
 
 For Model 3 an empty catalog is a valid starting point: the approved product UI can create and publish plans through Engine APIs. Do not require developers to seed plans in the Portal. The Portal reads Engine records; products do not send a separate synchronization request to the Portal. Product database projections and mappings need their own retry and reconciliation strategy.
 
@@ -54,3 +54,7 @@ If a generated compatibility prompt conflicts with the installed adapter or curr
 ## Verification scope
 
 Check a fresh workspace, an existing installation with local changes, an outdated installation missing the adapter, and an installation blocked by unavailable tools or network access. Expected results are installation and explicit loading, preservation of existing work, an honest version-gap report, and an actionable manual fallback respectively. These instructions do not establish that an Antigravity agent has executed those cases; record actual host execution separately from documentation and filesystem checks.
+
+## Later prompts and updates
+
+Reuse the installed skill; do not clone on every request. On a fresh chat, explicitly select the skill if the host supports it, or instruct the agent to read `.agents/skills/subscription-architect/SKILL.md`. Host discovery varies. Existing installations are not silently upgraded: inspect their commit and local changes and report version gaps with a safe update path. The repository link fetches only published remote commits; local skill changes must be pushed before other developers can install them. The running Portal must also be rebuilt/restarted or deployed with its updated generator before copied prompts include this bootstrap.

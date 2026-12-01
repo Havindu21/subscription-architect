@@ -1,6 +1,6 @@
 # Optional Subscription Engine / Portal adapter
 
-Reviewed against the platform contract on 2026-11-25. Load only when this Engine is relevant to the proposed Model 1/3. This is not a generic promise about other shared billing services. Check supplied current OpenAPI/service documentation before implementation; treat incompatible versions as a contract gap.
+Reviewed against the checked-out platform implementation on 2026-12-01 (not proof of deployed version). Load only when this Engine is relevant to the proposed Model 1/3. This is not a generic promise about other shared billing services. Check supplied current OpenAPI/service documentation before implementation; treat incompatible versions as a contract gap.
 
 ## Boundaries and fact discovery
 
@@ -73,3 +73,117 @@ There is no Engine financial-history deletion API. Portal reset clears eligible 
 Engine migrations contain custom triggers/constraints; schema push is not equivalent. Review deployed migration history before repairs, map legacy environments explicitly and preserve financial relationships. Production account recovery/verification email is not configured; signup is unverified with sign-in allowed, production recovery returns 503, and a successful configured local reset revokes earlier JWT sessions. Do not copy development reset flags into a public deployment.
 
 Propose the application-specific adapter, identity/actor policy, provider verification path, state authority, durable inbox/projection, quota boundaries, migration and tests before implementing a consumer. Existing architecture approval counts within scope; materially new business rules/contracts need a decision. This reference grants no permission to inspect unrelated consumer repositories, run real payments, deploy or mutate persistent databases.
+
+## Model 3 wire examples and event data
+
+All mutations below require backend-only `X-API-Key`, `catalog:write` and trusted `X-Actor-Context`, for example `{"id":"teacher-123","role":"teacher","capabilities":[]}`. The key supplies application/environment. APPLICATION-owned mutations instead require the current application ID and backend-granted `plans:manage_application`. Never derive capabilities from a frontend role/header.
+
+Create a plan: `POST /api/v1/plans`, HTTP 201:
+
+```json
+{
+  "code": "TEACHER_123_MATH",
+  "name": "Math access",
+  "billingMode": "RECURRING",
+  "ownerType": "ACTOR",
+  "ownerId": "teacher-123",
+  "purpose": "STUDENT_CONTENT_ACCESS",
+  "publishImmediately": true,
+  "prices": [
+    {"currency":"LKR","amountMinor":250000,"intervalUnit":"MONTH","intervalCount":1,"isDefault":true},
+    {"currency":"LKR","amountMinor":700000,"intervalUnit":"MONTH","intervalCount":3},
+    {"currency":"LKR","amountMinor":2500000,"intervalUnit":"YEAR","intervalCount":1}
+  ]
+}
+```
+
+The response is the plan object directly, with `versions[]`, and each version has `prices[]`. Bind the returned plan `id`, version `id` and selected price `id`; there is no `data.plan` wrapper. With immediate publication the plan and initial version have status `PUBLISHED`. Without it they are `DRAFT`, followed by `POST /api/v1/plans/:id/publish` (HTTP 200, plan object with `versions[]`). Quarterly is `MONTH` × 3, not a `QUARTER` enum. These illustrative amounts are not product pricing requirements.
+
+Use these distinct edit operations:
+
+| Operation | Actual behavior / response |
+| --- | --- |
+| `PATCH /api/v1/plans/:id` | Updates descriptive plan fields and supported draft metadata; HTTP 200 plain plan object, without guaranteed nested `versions`. Does not create a commercial version. |
+| `POST /api/v1/plans/:id/new-version` | Body requires `displayName` and full `prices[]`; may include `billingMode`, `isFree`, `trialDays`, `description`, `versionMetadata`. HTTP 201 returns the new DRAFT version directly with `prices[]`, not a plan wrapper. Publish separately. |
+| Draft price add/update/delete | Supported only for unpublished draft terms. Published prices are immutable. |
+| `POST /api/v1/plans/:id/retire` | HTTP 200 `{success, message, plan}`; plan becomes `ARCHIVED`, blocking new purchases while preserving existing subscriptions. Not a price-edit workflow. |
+
+Example response shapes (field excerpts, IDs illustrative):
+
+```json
+{
+  "id": "plan-example",
+  "status": "PUBLISHED",
+  "versions": [{
+    "id": "version-1",
+    "planId": "plan-example",
+    "versionNumber": 1,
+    "status": "PUBLISHED",
+    "prices": [{"id":"price-monthly","planVersionId":"version-1","currency":"LKR","amountMinor":250000,"intervalUnit":"MONTH","intervalCount":1,"isDefault":true}]
+  }]
+}
+```
+
+For `new-version`, send the full intended replacement prices, not a price delta:
+
+```json
+{
+  "displayName": "Math access v2",
+  "billingMode": "RECURRING",
+  "prices": [{"currency":"LKR","amountMinor":300000,"intervalUnit":"MONTH","intervalCount":1,"isDefault":true}]
+}
+```
+
+Its HTTP 201 response is a version directly:
+
+```json
+{"id":"version-2","planId":"plan-example","versionNumber":2,"status":"DRAFT","prices":[{"id":"price-v2","planVersionId":"version-2","currency":"LKR","amountMinor":300000,"intervalUnit":"MONTH","intervalCount":1,"isDefault":true}]}
+```
+
+Published commercial versions preserve prior subscription terms. Specify catalog selection explicitly; do not imply publishing a new version automatically migrates subscribers or retires the previous version. The response examples below show integration-relevant fields; additional audit/provenance/timestamp fields may be returned. Do not guess alternate wrappers when a required field is absent; report a contract mismatch.
+
+### Free tiers
+
+Choose between these policies:
+
+1. Engine-tracked free membership: create a `billingMode: "FREE"` plan with `prices: []`, publish it, register the customer and checkout its published version. Checkout activates immediately without payment; cancellation is immediate. The far-future period end is a compatibility placeholder. `/activate` only acknowledges an already-active FREE record.
+2. Local default entitlement: no Engine subscription until paid checkout. Store the baseline product policy as entitlement data/configuration, not a fictional Engine subscription. Decide whether baseline access returns on paid cancellation/expiry and how it combines with other subscriptions.
+
+Recommend a local baseline for universal signup access when commercial tracking is unnecessary; choose an Engine FREE plan when explicit enrollment, reporting or lifecycle tracking is required. Do not universally force either choice or create both by accident. Paid prices must be positive; FREE is not a recurring paid plan with a zero price.
+
+### Exact webhook envelopes and event-specific data
+
+Use this complete diagnostic example (illustrative IDs/timestamps):
+
+```json
+{
+  "id":"evt_test_1796083200000",
+  "type":"webhook.test_ping",
+  "data":{
+    "message":"This is a test webhook delivery from the Subscription Platform.",
+    "timestamp":"2026-12-01T00:00:00.000Z",
+    "applicationId":"app-example",
+    "environment":"SANDBOX"
+  },
+  "timestamp":1796083200,
+  "schemaVersion":"1.0",
+  "occurredAt":"2026-12-01T00:00:00.000Z",
+  "applicationId":"app-example",
+  "environment":"SANDBOX",
+  "aggregateRevision":null
+}
+```
+
+Lifecycle deliveries use the same envelope; `data` differs by event. Current producer fields:
+
+| Producer / event | `data` fields |
+| --- | --- |
+| Checkout: `subscription.created`, `subscription.trial_started`, FREE `subscription.activated` | `subscriptionId`, `externalCustomerId`, `planCode`, `planVersion` (number), `priceId` (nullable), `status`, `revision`, `isFree`, `trialEnd`, `currentPeriodStart`, `currentPeriodEnd` |
+| Settlement: paid `subscription.activated`, `subscription.renewed` | `subscriptionId`, `externalCustomerId`, `planCode`, `status`, `revision`, `currentPeriodStart`, `currentPeriodEnd`, `isRenewal` |
+| `payment.confirmed` | `confirmationId`, `subscriptionId`, `externalCustomerId`, `planCode`, `priceId`, `amountMinor`, `currency`, `paymentReference`, `paymentSource`, `confirmedAt` |
+| Cancellation request: `subscription.cancelled` | `subscriptionId`, `externalCustomerId`, `planCode`, `atPeriodEnd`, `status`, `revision`, `cancelledAt`, `periodEnd`, optional `reason` |
+| Persisted deadline transitions: `subscription.past_due`, `subscription.expired`, `subscription.cancelled` | `subscriptionId`, `externalCustomerId`, `planCode`, `status`, `revision`, `currentPeriodEnd`, `gracePeriodEnd`, `trialEnd` |
+
+Dates serialize as ISO strings or null where applicable. Optional undefined properties can be omitted. The same event type can have producer-specific fields; validate required common identity and supported variants. `planVersion` is not `planVersionId`; lifecycle events do not reliably contain every commercial identifier. Resolve missing identifiers from authoritative detail APIs. Cancellation at period end can retain ACTIVE status; its event name alone does not revoke access.
+
+Verify HMAC over the raw body, validate application/environment, durably accept diagnostics without applying subscription transitions, deduplicate by event identity, and use subscription-scoped revisions. Two payment/lifecycle events can share a revision. Retain event-specific audit effects and reconcile incomplete/gapped state; do not use a single application-wide revision or require every `data` payload to have the same fields.

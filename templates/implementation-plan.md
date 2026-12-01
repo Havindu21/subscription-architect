@@ -13,6 +13,10 @@ Use this staged plan after the developer approves the Architecture Proposal. Com
 Record the approved Model 1/2/3, Approach A/B/C/D, authority map, repository scope and contract evidence. For Model 2, omit Engine adapters/credentials entirely. For Model 1/3, stage the existing gateway verification, durable settlement-confirmation job, authenticated Engine adapter, signed inbox/local projection and reconciliation. Model 3 also needs backend actor/ownership tests. Keep quota/credit reservation and migrations application-specific; do not rebuild Portal administration by default.
 
 
+Record the selected rebuild/refactor/staged migration, removal/retention inventory and rollback criteria. For Engine-first catalog storage, use projections and normalized/versioned entitlements rather than a duplicate commercial catalog. Resolve pending publication/entitlement mapping before checkout. Keep one lifecycle/charge authority per subscription.
+
+Create a dedicated subscription module with engine client, webhook/inbox, projection/reconciliation and entitlement/quota packages. Domain services call narrow interfaces; quota consumption must be atomic with creation or use reservations.
+
 ## Stage 1: Database Schema, Migrations & Configuration
 
 ### Objectives
@@ -43,6 +47,8 @@ Record the approved Model 1/2/3, Approach A/B/C/D, authority map, repository sco
 ### Verification Steps
 - [ ] Run unit tests covering all subscription statuses (`incomplete`, `trialing`, `active`, `past_due`, `canceled`, `expired`) and timestamp boundaries (`current_period_end`, `trial_ends_at`, `grace_period_ends_at`, `cancel_at_period_end`).
 - [ ] Verify over-quota / downgrade behavior preserves existing user data safely.
+- [ ] Add/change dynamic entitlement data without changing business plan-code branches; reject unsynced paid catalog fixtures from purchasable listings.
+- [ ] Verify concurrent quota operations, module interfaces and the selected FREE/local-baseline policy.
 
 ---
 

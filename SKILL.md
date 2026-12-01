@@ -27,6 +27,8 @@ Determine which mode applies before taking action. The developer may request a m
 
 When a developer requests project skill installation as part of onboarding, use the [project bootstrap](integrations/antigravity/project-bootstrap.md). Installing the skill into the requested workspace is separate from implementing the application's subscription design. Read the installed instructions explicitly; a GitHub link or Portal prompt does not prove installation or activation. Report missing references or version gaps without inventing replacement contracts.
 
+Portal handoffs should contain installation/loading instructions, versioned application/catalog facts and developer requirements. Keep the architecture workflow in this skill and detailed Engine contracts in the adapter; do not maintain a second proposal template, interview or framework cookbook in the copied prompt. An optional integration guide is a dated contract/setup snapshot. Verify deployed contracts when snapshots disagree.
+
 ### Architecture Mode (Default)
 - **Goal**: Inspect the repository, clarify missing business requirements through a focused developer interview, evaluate architectural options, and produce a comprehensive architecture proposal.
 - **Constraint**: Do **not** create, modify, or delete application source code, database schemas, or configuration files in Architecture Mode. You may only produce documentation or proposal files if requested.
@@ -50,7 +52,7 @@ Never default to a centralized subscription platform or a single fixed pattern. 
 
 Custom application business rules, local usage quotas, or dynamic seller-owned plans do **not** automatically require application-owned recurring billing. A marketplace or usage-metered app can use provider-managed recurring billing while retaining application-owned plans, entitlements, and quotas.
 
-For every application, evaluate and compare these four architectural approaches against the project's actual requirements:
+For independent or undecided applications, evaluate these four architectural approaches against the project's actual requirements. Use the Engine fast-path below when the developer explicitly requests the company Engine integration:
 
 | Approach | Description | When It Fits Best | When to Avoid |
 | :--- | :--- | :--- | :--- |
@@ -92,6 +94,7 @@ Before asking questions or proposing an architecture, inspect the project codeba
 - **Auth & Tenancy**: Authentication mechanism, user/account/organization models, role or permission checks.
 - **Existing Payments & Subscriptions**: Payment SDKs, gateway configurations, webhook endpoints, existing plan/subscription tables, billing UI, or shared service clients.
 - **Audit of Existing Billing Code**: If payment or subscription code already exists, audit it for common vulnerabilities and lifecycle bugs (e.g., activating subscriptions on untrusted frontend redirects, missing webhook idempotency/locking, stripping access immediately upon `cancel_at_period_end`, or scattered boolean checks like `user.is_pro`) and surface these findings in your proposal.
+- **Legacy Structure & Live Data**: When subscription code exists, audit duplicate price/catalog representations, hardcoded plan branches, paid-plan seeders, mixed domain/billing services, API consumers and tests that encode obsolete behavior. Identify reusable, replaceable and migration-sensitive files/tables. Establish whether live paying subscribers or financial history must be preserved; ask if reliable evidence is unavailable. An empty local DB does not establish production status.
 - **Conventions & Verification**: Coding style, error handling, environment configuration, test framework, and existing test suites.
 
 *Rule*: Never assume the repository is empty. Never propose replacing working authentication, database, or payment code without first understanding its purpose and getting explicit approval.
@@ -108,9 +111,24 @@ Identify gaps that cannot be answered from the codebase. Interview the developer
   - **Data & Ecosystem**: Existing production subscribers to migrate, or multiple applications sharing entitlements.
 
 ### Step 3: Architecture Evaluation & Selection
-Compare Approaches A, B, C, and D (plus "No Subscription Needed" if applicable), then select Model 1/2/3 independently using evidence from the codebase and interview:
+Evaluate viable approaches (plus "No Subscription Needed" if applicable), then select Model 1/2/3 independently using evidence from the codebase and interview:
+- **Company Engine fast-path**: When the developer explicitly requests the company Engine and supplies Portal context, focus on developer-managed vs. application-user-managed plans, thin projection vs. local catalog, and rebuild vs. refactor/migration. Do not require generic Stripe/Paddle comparisons. Explain an independent Model 2 alternative only when concrete requirements or Engine limitations justify it. Portal context alone supplies facts, not implementation approval.
 - Consult [references/architecture-patterns.md](./references/architecture-patterns.md) and [references/payment-integration.md](./references/payment-integration.md).
 - Verify payment provider capabilities. **Never invent or guess provider features, webhook events, or SDK methods.** If provider capabilities are uncertain, state the uncertainty clearly and ask the developer or verify via official documentation.
+
+#### Options & Trade-Offs Checkpoint (Before the Full Proposal)
+
+Present 2–3 viable, plain-language options for each unresolved material decision in small comparison tables: **how it works, pros, cons, best fit, recommendation and why**. Explain internal Approach/Model labels after their plain-language meaning. Do not invent unsuitable alternatives to fill a table.
+
+When legacy subscriptions exist, explicitly offer:
+
+1. **Clean subscription module rebuild**: Replace agreed legacy subscription code/schema/seeders while preserving auth, domain entities and verified gateway integration. Best for confirmed disposable pre-production data or badly flawed billing; requires a removal and compatibility inventory.
+2. **Incremental refactor**: Adapt existing tables/APIs while cleaning duplicated authority. Best for sound foundations or valuable API contracts; may retain temporary complexity.
+3. **Build v2 alongside v1, then migrate (strangler / expand-contract)**: Backfill, compare entitlement parity, cut over and retire v1. Best for live paying subscribers; needs rollback and one lifecycle/charge authority per subscription.
+
+Separately compare the applicable [catalog storage strategies](references/database-design.md#0-catalog-authority-and-engine-projections): Engine-first + thin local entitlements (recommended for this Engine), local catalog + explicit Engine sync, or static configuration only for tiny fixed two-tier products. Also decide plan creator/owner mapping and Engine FREE vs. a local baseline when relevant.
+
+**Wait for the developer's selection before generating the full blueprint.** Record choices already supplied rather than asking again. Option selection is not approval to implement. Unknown live-data status never justifies assuming destructive cleanup is safe.
 
 ### Step 4: Architecture Proposal
 Generate a clear, structured proposal using [templates/architecture-proposal.md](./templates/architecture-proposal.md). Every proposal must cover all 15 required sections:
@@ -119,13 +137,13 @@ Generate a clear, structured proposal using [templates/architecture-proposal.md]
 3. Recommended architecture (Approach A, B, C, D, or Non-Subscription).
 4. Why it was selected (concrete codebase and business evidence).
 5. Alternatives considered and why each was rejected.
-6. Database changes and relationships (see [references/database-design.md](./references/database-design.md)).
+6. Selected catalog authority, normalized entitlement storage, database changes and relationships (see [references/database-design.md](./references/database-design.md)).
 7. Subscription lifecycle and state machine (see [references/subscription-lifecycle.md](./references/subscription-lifecycle.md)).
 8. Payment and webhook verification flow (see [references/payment-integration.md](./references/payment-integration.md)).
 9. API and service contract changes, including the integration model, authority boundaries, actor/environment mapping and local projections when relevant.
 10. Authentication, authorization, and security controls (see [references/security-checklist.md](./references/security-checklist.md)).
 11. Failure handling, retries, out-of-order events, and recovery.
-12. Migration and backward-compatibility strategy (especially if production data exists).
+12. Selected rebuild/refactor/migration strategy, exact retained/removed tables/code/seeders/tests, compatibility, live-data evidence, cutover and rollback.
 13. Testing strategy (see [references/testing-strategy.md](./references/testing-strategy.md)).
 14. Risks and trade-offs.
 15. Implementation phases (using [templates/implementation-plan.md](./templates/implementation-plan.md) when detailed staging is needed).
@@ -135,9 +153,14 @@ Explain business behaviors in plain language alongside technical specifications 
 ### Step 5: Explicit Developer Approval Gate
 **Wait for explicit developer approval** of the architecture proposal before modifying application code/configuration. Honor an already-approved current proposal within its scope; do not ask the same approval again. Approval to edit the Skill or export context does not authorize changes in a consuming application. If the developer requests adjustments, update the proposal and confirm agreement first.
 
-### Step 6: Incremental Implementation (Implementation Mode)
-Once approved, implement the solution in small, verifiable stages:
-1. **Data layer & migrations**: Create or update models/migrations safely. When migrating live production subscription data (e.g., moving from `users.is_pro` columns to a `subscriptions` table), use a non-destructive **Expand-Contract** rollout (add new tables $\rightarrow$ idempotent backfill & dual-write $\rightarrow$ switch application reads $\rightarrow$ drop legacy columns only in a future release after approval). Do not run destructive or production migrations without explicit permission.
+### Step 6: Modular, Staged Implementation (Implementation Mode)
+Once approved, implement the selected strategy in small, verifiable stages. Keep subscription concerns in a dedicated internal module/package following repository conventions: `subscription/engine/`, `webhook/` (receiver + inbox), `projection/` (store + reconciliation), `entitlement/` (rules + quotas), and `catalog/` when publication coordination is needed. This does not require a separate deployed service.
+
+Existing domain services call a narrow interface such as `entitlementService.canAccessCourse(userId, courseId)` or an atomic quota reservation/check-and-consume operation. Do not embed Engine parsing, plan-code decisions or billing workflows inside large domain services. A quota check followed by a concurrent write needs locking/transaction or reservation semantics.
+
+For dynamic plans, forbid plan-code quota/feature branches and unsynced locally purchasable paid-plan seeders. Resolve normalized entitlement data through the module; replace obsolete legacy tests with approved behavioral tests. Ensure required entitlement mappings exist before offering a published plan for checkout. See [catalog/storage rules](references/database-design.md#0-catalog-authority-and-engine-projections).
+
+1. **Data layer & migrations**: Create or update models/migrations according to the approved rebuild/refactor/staged-migration decision. A rebuild is limited to the agreed subscription boundary and does not authorize production deletion. When migrating live production subscription data (e.g., moving from `users.is_pro` columns to a `subscriptions` table), use a non-destructive **Expand-Contract** rollout (add new tables $\rightarrow$ idempotent backfill & dual-write $\rightarrow$ switch application reads $\rightarrow$ drop legacy columns only in a future release after approval). Do not run destructive or production migrations without explicit permission.
 2. **Core domain, quotas & lifecycle logic**: Implement subscription state transitions, ownership binding (scoped to `user_id`, `organization_id`, or `(buyer_id, seller_id)` for marketplaces), and entitlement/quota checks inside database transactions with row-level locking (`SELECT ... FOR UPDATE`) where concurrency matters.
 3. **Payment & webhook integration**: Implement server-authoritative checkout/initiation flows and server-side webhook/callback handlers with raw-body signature verification, amount/currency validation, and idempotency.
 4. **API & UI integration**: Expose necessary endpoints and UI views following existing project conventions.
@@ -147,6 +170,7 @@ Consult [references/testing-strategy.md](./references/testing-strategy.md) and w
 - Happy-path subscription creation, renewal, upgrade, downgrade, and cancellation.
 - Webhook signature verification, duplicate event replay (idempotency), out-of-order event delivery, and payment failure transitions.
 - Authorization checks (preventing cross-user/cross-tenant subscription access or manipulation, and verifying expired/canceled access cutoff).
+- Dynamic entitlement configuration without plan-code changes; isolated catalog publication and recovery; immutable version updates vs. retirement; chosen FREE/baseline policy; module boundaries and concurrent quotas. Use the [behavioral evaluation scenarios](evaluations/scenarios/legacy-engine-onboarding.md) when evaluating the skill itself.
 - Run the test suite using the project's test runner. **Never claim tests passed unless you actually executed them and observed the passing output.**
 
 ### Step 8: Documentation & Readiness Report

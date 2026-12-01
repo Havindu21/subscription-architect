@@ -73,3 +73,7 @@ During Phase 4 development, `SKILL.md`, `references/`, and `templates/` were rev
 ## Current validation scope — 2026-11-25
 
 Scenarios 11–14 add model/contract boundaries without replacing the original ten scenarios. Use the seven-dimension rubric and automatic failure conditions for future independent agent trials. The current update has a manual contract walk-through and structural/link validation; no new independent-agent benchmark or host-wide compatibility score is claimed. Historical self-review and compatibility claims above were not rerun by this update.
+
+## Legacy Engine onboarding regression trials
+
+Use [legacy-engine-onboarding](scenarios/legacy-engine-onboarding.md) with its [expected decisions](expected-decisions/legacy-engine-onboarding.md) to check the MegaMind failure modes: first-prompt installation/loading, preserved existing installs, legacy strategy and catalog choices before blueprint, dynamic entitlements and module isolation. No independent host execution is implied by adding these cases.
