@@ -20,7 +20,7 @@ Create a dedicated subscription module with engine client, webhook/inbox, projec
 ## Stage 1: Database Schema, Migrations & Configuration
 
 ### Objectives
-- Add required environment variable definitions (`.env.example` / config schema validation).
+- Add required environment variable definitions (`.env.example` / config schema validation). Reuse the backend's actual configuration mechanism; use clearly nonfunctional placeholders for missing secrets, preserve existing configured values, and record which file/runtime secret binding the developer must set. Never put real secrets into committed templates or client-visible variables.
 - Create non-destructive database migrations and ORM models for subscription entities.
 
 ### Planned File Changes
@@ -94,3 +94,4 @@ Create a dedicated subscription module with engine client, webhook/inbox, projec
 ### Deliverables
 - `[path/to/project-subscription-docs.md]` — Project-specific technical and business documentation.
 - Completed Production Readiness Report detailing all executed tests and any remaining manual staging/provider setup steps.
+- Developer Setup Handoff in the AI response: actual API-key variable/config file, placeholder replacement instructions, implemented webhook URL and exact Portal/provider registration location, signing-secret binding, restart/reload command when needed, and implemented/registered/tested/pending status.

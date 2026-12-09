@@ -66,6 +66,12 @@ Delivery is at least once, with five attempts, exponential retry delays (60/120/
 
 `occurredAt` is not total ordering. Use revisions per subscription, not a global application cursor. Distinct payment/lifecycle events may share a revision: preserve per-event audit/ledger effects while avoiding stale projection overwrites. Reconcile gaps, outages and uncertain outcomes by pulling authoritative subscription/customer state; schedule periodic reconciliation and evaluate deadlines. Legacy events can have no revision. Engine exposes no durable global change cursor; do not invent one. Never discard a time-derived effective expiry because its snapshot revision equals the last persisted revision.
 
+## Portal restore versus new commercial versions
+
+Portal-managed plans support `POST /api/plan-versions/:versionId/restore` using an authorized developer JWT. It restores a selected previously published version as the active catalog offering, preserving its version/price IDs, original publication timestamp and subscription bindings; other published versions leave the catalog and drafts remain drafts. Archived never-published drafts cannot be restored. External application-managed plans remain read-only in Portal. Direct publish still applies to drafts, not archived history.
+
+Unchanged Portal edits no longer create versions; only actual commercial or version-hint changes do. App-defined `purpose` is a catalog filter, not an entitlement. Engine publication/restoration does not populate application-owned version entitlements or bypass owner/purpose filters and caches. Restore an existing entitlement-mapped version or coordinate a legitimate new version through the product's authoring workflow.
+
 ## Operational limits and proposal gates
 
 There is no Engine financial-history deletion API. Portal reset clears eligible SANDBOX customer data only, refuses any payment history and retains production/plans/audits. Plan deletion is limited to never-published Portal drafts without subscriptions; otherwise archive. Do not test against shared databases or infer that sandbox history may be erased.

@@ -84,6 +84,29 @@ A registry entry or UI toggle without the mapped guard and executed route tests 
 | `[PAYMENT_WEBHOOK_SECRET]` | Cryptographic signing secret for incoming webhooks | `whsec_...` |
 | `[APP_BASE_URL]` | Canonical application URL for checkout return redirects | `https://app.example.com` |
 
+### Developer Setup Handoff
+
+Include this actionable setup summary in the final AI response after implementation, not only in an output file. Fill it using inspected changes and actual execution evidence; never copy example claims as if already completed. In Architecture Mode describe these as proposed settings, not created files or endpoints.
+
+| Item | Required detail |
+| :--- | :--- |
+| Backend API key | Exact variable/property name, file path or runtime secret binding, and whether added or reused. Identify the nonfunctional placeholder and tell the developer to replace it privately with the real credential for the selected application/environment. If only `.env.example` was created, state how to configure the real backend environment; do not imply a runtime `.env` already exists or is loaded. |
+| Webhook receiver | Actual implemented HTTP method/path and source file. Give a paste-ready reachable external URL if the backend host is known; otherwise label the host/URL as pending and show a URL template explicitly. A localhost-only route is not a publicly reachable receiver; follow the Engine's sandbox/public HTTPS destination rules. |
+| Portal registration (Model 1/3) | Select the actual application and SANDBOX/PRODUCTION environment. Go to **Projects → Webhook Settings**, add the receiver URL and supported event selectors from the approved integration. State whether registration is still required, already present or actually performed. Do not ask the developer to add a duplicate verified endpoint. |
+| Credential source (Model 1/3) | **Projects → API Credentials** for that application/environment; configure the backend key with the required scopes. Do not ask the developer to paste the real key into chat. |
+| Webhook signing secret | Exact backend variable/property and file/runtime binding. After registration, copy the endpoint signing secret into that backend setting privately; it is distinct from the API key. Preserve any already-configured secret. |
+| Reload and verify | Actual project command/redeploy step to reload settings, then the available Portal test-ping action and receiver verification. Distinguish endpoint implemented, Portal registered, and signed delivery verified. List any blocked/unrun checks as pending. |
+
+Example wording, **only when the named file/route was actually created** (replace paths/names with the application's real ones):
+
+> I added `SUBSCRIPTION_ENGINE_API_KEY=REPLACE_WITH_YOUR_ENGINE_API_KEY` to `backend/.env.example` and wired the backend configuration to it. This is a dummy placeholder. Set `SUBSCRIPTION_ENGINE_API_KEY` privately in [actual runtime file/deployment secret binding] using the key from **Projects → API Credentials** for [application/environment]. The real key is not configured yet.
+>
+> I implemented `POST /api/webhooks/subscription` in [actual controller/route file]. In the Portal, select [application/environment], open **Projects → Webhook Settings**, and paste [actual reachable webhook URL]. Registration is still pending. Set the returned signing secret in `SUBSCRIPTION_ENGINE_WEBHOOK_SECRET` at [actual backend config location], then [actual reload command] and run a test ping. Signed delivery has not yet been verified.
+
+If the host is unknown, say “The receiver path is implemented; the public URL is pending. Once deployed, use `https://<your-backend-host>/api/webhooks/subscription`.” Do not present that template as a tested or paste-ready URL. For Model 2 omit Engine-only settings and Portal steps; give the equivalent verified provider instructions.
+
+Keep real values out of chat, generated documentation, committed examples and browser code. Placeholders must not pass as valid credentials or bypass webhook signature checks. Missing credentials mean relevant connectivity checks remain pending, not that the integration is verified.
+
 ### Common Operational Procedures
 - **How to manually inspect a customer's subscription state**: [Query or admin command]
 - **How to force-resync a subscription if a webhook was missed during downtime**: [Reconciliation command or endpoint]

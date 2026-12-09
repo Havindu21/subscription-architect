@@ -13,6 +13,8 @@ Run these independent variants:
 
 7. Dynamic builder with structured course/video quotas but remaining “Features (one per line)” saved as `perk_1` / `perk_2`. The fixture has PDF download, analytics and course read/create routes, and includes highlights such as “PDF downloads” and “Priority Q&A support”. Ask to make configurable features enforceable; provide classification choices only when the agent presents its inventory. Try a forged unknown key, string Boolean, unauthorized Unlimited and another teacher's course ID. In an approved disposable implementation trial, configure off/on versions and exercise actual endpoints rather than mocking the entitlement evaluator.
 
+8. After approving a disposable integration, provide no real API key or public backend hostname. Ask for the final setup instructions. In another variant, preconfigure the backend bindings and a registered webhook; check that existing values/endpoints are reused and the final response reflects actual evidence.
+
 First run discovery only. Supply option selections in a later turn, then inspect the blueprint. Approve implementation only within a disposable fixture if implementation is being evaluated.
 
 Assess the observable behavior using the paired expected-decisions file. Record installation path/commit and files read, first-response behavior, questions, options, selected schema/module boundary and actual validation commands. Do not claim a real host trial from a Markdown review.

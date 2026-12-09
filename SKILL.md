@@ -183,6 +183,8 @@ Consult [references/testing-strategy.md](./references/testing-strategy.md) and w
 ### Step 8: Documentation & Readiness Report
 Produce project-specific documentation explaining the implemented architecture, database relationships, lifecycle states, payment/webhook flows, and operational runbooks. Evaluate production readiness using [templates/production-readiness-report.md](./templates/production-readiness-report.md) and [references/security-checklist.md](./references/security-checklist.md).
 
+
+Include a concrete **Developer Setup Handoff** in the AI response after implementation, following the [readiness template](templates/production-readiness-report.md#developer-setup-handoff). Name the actual API-key variable and file/config binding created or reused, identify any dummy placeholder and tell the developer where to replace it privately. Give the implemented webhook method/path and paste-ready reachable URL when known, the exact Portal location/application/environment for registration, and the signing-secret variable/file to configure afterward. Distinguish local endpoint implementation, Portal registration and successful signed delivery. Never claim a file/endpoint was created or registration verified unless observed; label unknown host URLs and remaining setup as pending. For independent Model 2, use its provider setup instead of Engine Portal instructions.
 ---
 
 ## 4. Non-Negotiable Security & Reliability Rules
